@@ -342,6 +342,20 @@ async function planProject(options: GenerateOptions): Promise<StudioPlan> {
   throw lastError ?? new Error('Could not plan the project');
 }
 
+/** A static site's script runs the moment index.html opens; a parse error
+ * leaves it dead. `new Function` parses without executing, which is exactly the
+ * check a browser would do. Modules (import/export) cannot be parsed this way. */
+function scriptSyntaxError(path: string, content: string): string | null {
+  if (!/\.(js|mjs)$/i.test(path)) return null;
+  if (/^\s*(import|export)\s/m.test(content)) return null;
+  try {
+    new Function(content);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 async function writeFile(options: GenerateOptions, plan: StudioPlan, file: PlannedFile, index: number): Promise<{ path: string; content: string }> {
   const { config, emit, signal, existingFiles } = options;
   const current = existingFiles.find(existing => existing.path === file.path);
@@ -395,6 +409,19 @@ async function writeFile(options: GenerateOptions, plan: StudioPlan, file: Plann
       ], { maxTokens: FILE_MAX_TOKENS, stream: false, signal });
       content = stripFences(retry.content);
     }
+  }
+
+  // Same idea for scripts: a syntax error breaks the preview silently, so ask
+  // for one corrected version before saving it.
+  const syntax = scriptSyntaxError(file.path, content);
+  if (syntax) {
+    emit({ type: 'status', message: `Fixing a script error in ${file.path}…` });
+    const retry = await chat(config, [
+      { role: 'system', content: fileSystemPrompt() },
+      { role: 'user', content: `${userPrompt}\n\nThe previous attempt did not parse (${syntax}).\n\nReturn the complete corrected file only.` },
+    ], { maxTokens: FILE_MAX_TOKENS, stream: false, signal });
+    const retried = stripFences(retry.content);
+    if (retried.trim() && !scriptSyntaxError(file.path, retried)) content = retried;
   }
 
   if (!content.trim()) throw new Error('The model returned an empty file');
