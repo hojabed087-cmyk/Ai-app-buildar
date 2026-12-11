@@ -62,6 +62,9 @@ import * as chainRetirementMark from '../migrations/20261203_000001_chain_retire
 import * as chainKeywordRules from '../migrations/20261209_000001_chain_keyword_rules.js';
 import * as modelEgress from '../migrations/20261209_000002_model_egress.js';
 import * as playgroundAttachments from '../migrations/20261211_000001_playground_attachments.js';
+import * as studio from '../migrations/20261212_000001_studio.js';
+import * as studioPreviewKey from '../migrations/20261212_000002_studio_preview_key.js';
+import * as studioMessagePlan from '../migrations/20261212_000003_studio_message_plan.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -135,6 +138,9 @@ export const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_
 export const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
 export const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
 export const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attachments.ts';
+export const STUDIO_FILENAME = '20261212_000001_studio.ts';
+export const STUDIO_PREVIEW_KEY_FILENAME = '20261212_000002_studio_preview_key.ts';
+export const STUDIO_MESSAGE_PLAN_FILENAME = '20261212_000003_studio_message_plan.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -200,4 +206,7 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: CHAIN_KEYWORD_RULES_FILENAME, module: chainKeywordRules },
   { filename: MODEL_EGRESS_FILENAME, module: modelEgress },
   { filename: PLAYGROUND_ATTACHMENTS_FILENAME, module: playgroundAttachments },
+  { filename: STUDIO_FILENAME, module: studio },
+  { filename: STUDIO_PREVIEW_KEY_FILENAME, module: studioPreviewKey },
+  { filename: STUDIO_MESSAGE_PLAN_FILENAME, module: studioMessagePlan },
 ];

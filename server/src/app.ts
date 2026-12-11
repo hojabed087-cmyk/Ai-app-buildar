@@ -34,6 +34,7 @@ import { geminiRouter } from './routes/gemini.js';
 import { ollamaRouter } from './routes/ollama.js';
 import { urlTokenRouter } from './routes/url-tokens.js';
 import { updateRouter } from './routes/update.js';
+import { studioRouter, studioPreviewHandler } from './routes/studio.js';
 import { moderationRouter } from './routes/moderation.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { createHostGuard } from './middleware/allowed-hosts.js';
@@ -295,6 +296,13 @@ export function createApp(config?: Config) {
   // Dashboard auth (#35): /api/auth/{status,setup,login} bootstrap without a
   // session; everything else under /api/* requires a logged-in dashboard user.
   // The /v1 proxy keeps its own unified-API-key auth and is NOT gated here.
+  // The Studio preview iframe cannot send an Authorization header on the
+  // relative CSS/JS requests a generated page makes, so previews live behind an
+  // unguessable per-project key in the path rather than the dashboard session.
+  app.use('/api/studio/preview', (req, res) => {
+    studioPreviewHandler(req, res);
+  });
+
   app.use('/api/auth', authRouter);
 
   // Key export re-verifies the dashboard password, which makes it the one admin
@@ -342,6 +350,7 @@ export function createApp(config?: Config) {
   app.use('/api/cache', requireAuth, cacheRouter);
   app.use('/api/compression', requireAuth, compressionRouter);
   app.use('/api/update', requireAuth, updateRouter);
+  app.use('/api/studio', requireAuth, studioRouter);
 
   // Health check — no auth required.
   app.get('/api/ping', (_req, res) => {

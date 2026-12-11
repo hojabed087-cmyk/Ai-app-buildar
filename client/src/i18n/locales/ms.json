@@ -16,7 +16,8 @@
     "modelsMenu": "Semak jenis model",
     "agents": "Ejen",
     "logs": "Log",
-    "analyticsMenu": "Halaman analitik"
+    "analyticsMenu": "Halaman analitik",
+    "studio": "Studio"
   },
   "auth": {
     "createYourAccount": "Cipta akaun anda",

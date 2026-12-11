@@ -16,7 +16,8 @@
     "modelsMenu": "تصفح أنواع النماذج",
     "agents": "الوكلاء",
     "logs": "السجلات",
-    "analyticsMenu": "صفحات التحليلات"
+    "analyticsMenu": "صفحات التحليلات",
+    "studio": "Studio"
   },
   "auth": {
     "createYourAccount": "أنشئ حسابك",

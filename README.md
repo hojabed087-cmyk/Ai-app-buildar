@@ -43,6 +43,7 @@ Your router updates its own model catalog from a signed feed: new free models, q
 - [Compatible CLIs & coding agents](#compatible-clis--coding-agents)
 - [How it compares](#how-it-compares)
 - [Features](#features)
+- [AI Studio](#ai-studio)
 - [Quick start](#quick-start)
 - [Desktop app](#desktop-app)
 - [Works with OpenAI-compatible clients](#works-with-openai-compatible-clients)
@@ -157,10 +158,51 @@ Based on public documentation, July 2026 — corrections welcome.
 - **Encrypted keys, one token out** — provider keys are AES-256-GCM encrypted in SQLite and decrypted in-memory per request; your apps only ever see a single unified `freellmapi-…` bearer token.
 - **Admin dashboard & analytics** — React UI to manage keys, reorder the chain, run a playground, and read p50/p95/TTFT analytics over 24h–90d windows; login-gated, dark/light themes, [60 languages](#languages).
 - **ChatGPT-ready MCP server & interactive docs** — ChatGPT and other MCP clients can call FreeLLMAPI inference, list usable models, inspect provider health/usage/cache/routing metadata, and manage the routing strategy over `/mcp`; a dependency-free OpenAPI viewer lives at `/v1/docs`. [ChatGPT and coding agents →](docs/en/clients/01-agent-clients.md#mcp-server)
+- **AI Studio** — a prompt-to-app workspace: the router plans a project, writes each file with streaming model calls, previews the result in a sandboxed iframe, refines it on request, and exports it as a ZIP or a GitHub repository. [Details →](#ai-studio)
 - **Ops niceties** — opt-in response cache, encrypted DB backups, periodic key health checks, bulk key import/export, declarative startup config. [Install & deploy →](docs/en/install/01-install.md)
 - **Runs anywhere Node 20+ runs** — Windows, macOS, Linux servers, or a small ARM SBC (Raspberry Pi included). ~40 MB RSS at idle behind PM2 / systemd / whatever supervisor you prefer.
 
 The scope is deliberately narrow — see [what's not supported yet](docs/en/architecture/00-high-level-index.md#not-yet-supported).
+
+## AI Studio
+
+The **Studio** page turns a one-line prompt into a working app: a plan, then real source files, a live preview, and one-click export. It runs on the same router, so it uses your provider pool (or any OpenAI-compatible endpoint you point it at) rather than a separate paid subscription.
+
+![AI Studio](repo-assets/studio.png)
+
+A build runs in two stages. **Plan** is one model call that turns the prompt (plus the current files, when refining) into a project name, a stack, and a file list. **Write** is one streamed call per file; each file is stored in `studio_files` the moment it arrives, so a dropped connection keeps everything already written. A refine prompt rewrites only the files it names and leaves the rest byte-identical, and every message stays in the project's timeline.
+
+The result is served at `/api/studio/preview/<projectId>/<previewKey>/` in a sandboxed iframe, with a tiny `localStorage` shim injected into HTML pages so sites that use it still run. Export is either **Download .zip** (a dependency-free archive builder, no `zip` binary needed) or **Push to GitHub**, which creates the repository if it does not exist and otherwise commits every file on top of the current branch through the Git Data API — one commit per push, not one per file.
+
+### Configuring the model
+
+Studio settings live in **Studio → Studio settings** and are encrypted with the same AES-256-GCM key as provider keys. Each setting can also come from the environment:
+
+| Setting | Environment variable | Default |
+| --- | --- | --- |
+| Base URL | `STUDIO_LLM_BASE_URL` | This router's own `/v1` (your free provider pool) |
+| API key | `STUDIO_LLM_API_KEY` | The local unified key; set any OpenAI-compatible key to bring your own model |
+| Model | `STUDIO_LLM_MODEL` | A capable model from your pool |
+
+Saved values win over the environment, so a per-install model choice survives restarts. Streaming is optional: if the endpoint rejects SSE, the generator falls back to one non-streaming call per file, so proxies without stream support still work. Token parameters follow the model family (`max_completion_tokens` and a low reasoning effort for GPT reasoning models, `max_tokens` elsewhere).
+
+### Connecting GitHub
+
+Paste a personal access token into the Export tab's **Push to GitHub** card. A fine-grained token needs **Contents: read & write** on the target repositories plus **Administration: write** to create new ones; a classic token needs the `repo` scope. The token is stored encrypted and never leaves the server; the dialog only shows the connected account name. Pushing into an empty repository is handled (it is initialized with a `README.md` commit first), and a repository that already has commits gets the build committed on top of its default branch.
+
+### Routes
+
+| Route | Purpose |
+| --- | --- |
+| `GET/POST /api/studio/projects` | List and create projects |
+| `GET/PATCH/DELETE /api/studio/projects/:id` | Read, rename, or delete one project with its files and messages |
+| `POST /api/studio/projects/:id/generate` | SSE build or refine stream (`plan`, `file_start`, `file_done`, `done`) |
+| `GET /api/studio/projects/:id/zip` | ZIP download |
+| `POST /api/studio/projects/:id/push` | Create the repo or commit the build to GitHub |
+| `GET/PUT /api/studio/settings`, `PUT /api/studio/settings/github` | Encrypted model and GitHub settings |
+| `GET /api/studio/preview/:projectId/:previewKey/*` | Keyed, unauthenticated preview for the iframe |
+
+`/api/studio/*` requires a dashboard session like the rest of the dashboard API; only the preview route is public, and only for a project whose `preview_key` matches. The preview response overrides the app's CSP and cross-origin policy so a sandboxed iframe can load the project's CSS and JS, and the key is regenerated with the project, so deleting a build kills its links.
 
 ## Quick start
 

@@ -16,7 +16,8 @@
     "modelsMenu": "Navegar pelos tipos de modelos",
     "agents": "Agentes",
     "logs": "Registos",
-    "analyticsMenu": "Páginas de análise"
+    "analyticsMenu": "Páginas de análise",
+    "studio": "Studio"
   },
   "auth": {
     "createYourAccount": "Crie a sua conta",
