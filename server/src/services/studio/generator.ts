@@ -11,12 +11,9 @@
 // refinement regenerate only the files it touches.
 
 import { randomBytes } from 'node:crypto';
+import { createAiBuilderProvider, type AiBuilderProviderConfig } from '../ai-builder/provider.js';
 
-export interface StudioLlmConfig {
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-}
+export type StudioLlmConfig = AiBuilderProviderConfig;
 
 export type StudioStack = 'static' | 'react-vite';
 
@@ -66,141 +63,8 @@ const PLAN_MAX_TOKENS = 4096;
 const FILE_MAX_TOKENS = 4096;
 
 // ---------------------------------------------------------------------------
-// HTTP plumbing
+// AI Builder provider boundary
 // ---------------------------------------------------------------------------
-
-function isGptModel(model: string): boolean {
-  return /^(gpt-|o\d|chatgpt-)/i.test(model);
-}
-
-interface ChatResult {
-  content: string;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
-}
-
-function extractDelta(payload: unknown): string {
-  const choice = (payload as { choices?: { delta?: { content?: string | null }; message?: { content?: string | null } }[] })
-    ?.choices?.[0];
-  return choice?.delta?.content ?? choice?.message?.content ?? '';
-}
-
-async function readStream(res: Response, onDelta: (delta: string) => void): Promise<string> {
-  const reader = res.body?.getReader();
-  if (!reader) return '';
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let content = '';
-
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    let newline = buffer.indexOf('\n');
-    while (newline !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line.startsWith('data:')) {
-        const data = line.slice(5).trim();
-        if (data && data !== '[DONE]') {
-          try {
-            const delta = extractDelta(JSON.parse(data));
-            if (delta) {
-              content += delta;
-              onDelta(delta);
-            }
-          } catch {
-            // A malformed keep-alive line is not fatal; the next frame may be fine.
-          }
-        }
-      }
-      newline = buffer.indexOf('\n');
-    }
-  }
-  return content;
-}
-
-async function chat(
-  config: StudioLlmConfig,
-  messages: { role: 'system' | 'user'; content: string }[],
-  options: { maxTokens: number; stream: boolean; onDelta?: (delta: string) => void; signal: AbortSignal },
-  streamFallback = true,
-): Promise<ChatResult> {
-  if (!config.apiKey.trim()) {
-    throw new Error('Configure an AI Builder provider API key in Studio settings before generating.');
-  }
-  const base = config.baseUrl.replace(/\/+$/, '');
-  const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
-  const body: Record<string, unknown> = {
-    model: config.model,
-    messages,
-    stream: options.stream,
-    ...(isGptModel(config.model)
-      ? { max_completion_tokens: options.maxTokens, reasoning: { effort: 'low' } }
-      : { max_tokens: options.maxTokens }),
-  };
-
-  let lastError: Error | null = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const timeout = AbortSignal.timeout(240_000);
-    const signal = AbortSignal.any([options.signal, timeout]);
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
-        },
-        body: JSON.stringify(body),
-        signal,
-      });
-
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        const detail = text.slice(0, 400);
-        lastError = new Error(`LLM endpoint returned HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
-        if (res.status === 400 && options.stream && streamFallback && /stream/i.test(detail)) {
-          return chat(config, messages, { ...options, stream: false }, false);
-        }
-        if (res.status === 429 || res.status >= 500) {
-          await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
-          continue;
-        }
-        throw lastError;
-      }
-
-      const contentType = res.headers.get('content-type') ?? '';
-      if (options.stream && contentType.includes('text/event-stream')) {
-        const content = await readStream(res, options.onDelta ?? (() => {}));
-        return { content };
-      }
-
-      const json = await res.json() as {
-        choices?: { message?: { content?: string | null } }[];
-        error?: string | { message?: string };
-        usage?: ChatResult['usage'];
-      };
-      const errorMessage = typeof json.error === 'string' ? json.error : json.error?.message;
-
-      // Not every OpenAI-compatible endpoint implements SSE. Some reject
-      // stream:true with a JSON body (the Manus proxy does exactly that), so
-      // retry once without streaming instead of failing every file.
-      if (errorMessage && options.stream && streamFallback) {
-        return chat(config, messages, { ...options, stream: false }, false);
-      }
-      if (errorMessage) throw new Error(errorMessage);
-      const content = json.choices?.[0]?.message?.content ?? '';
-      if (content && options.onDelta) options.onDelta(content);
-      return { content, usage: json.usage };
-    } catch (error) {
-      if (options.signal.aborted) throw error;
-      lastError = error instanceof Error ? error : new Error(String(error));
-      if (attempt === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 1200));
-    }
-  }
-  throw lastError ?? new Error('LLM request failed');
-}
 
 // ---------------------------------------------------------------------------
 // Parsing and validation
@@ -321,7 +185,8 @@ function existingContext(files: ExistingFile[], maxChars = 6000): string {
 // ---------------------------------------------------------------------------
 
 async function planProject(options: GenerateOptions): Promise<StudioPlan> {
-  const { prompt, mode, existingFiles, config, emit, signal } = options;
+  const provider = createAiBuilderProvider(options.config);
+  const { prompt, mode, existingFiles, emit, signal } = options;
   const refineContext = mode === 'refine' && existingFiles.length
     ? `\n\nCurrent project files (paths and current content):\n${existingContext(existingFiles)}\n\nOnly include files that must be created, rewritten or deleted to satisfy the new instruction. Leave untouched files out of "files".`
     : '';
@@ -331,7 +196,7 @@ async function planProject(options: GenerateOptions): Promise<StudioPlan> {
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const reminder = attempt === 0 ? '' : '\n\nYour previous answer was not valid JSON. Return only the JSON object described above.';
-    const result = await chat(config, [
+    const result = await provider.chat([
       { role: 'system', content: planSystemPrompt() + reminder },
       { role: 'user', content: `Brief:\n${prompt}${refineContext}` },
     ], { maxTokens: PLAN_MAX_TOKENS, stream: false, signal });
@@ -360,7 +225,8 @@ function scriptSyntaxError(path: string, content: string): string | null {
 }
 
 async function writeFile(options: GenerateOptions, plan: StudioPlan, file: PlannedFile, index: number): Promise<{ path: string; content: string }> {
-  const { config, emit, signal, existingFiles } = options;
+  const { emit, signal, existingFiles } = options;
+  const provider = createAiBuilderProvider(options.config);
   const current = existingFiles.find(existing => existing.path === file.path);
 
   // For a refinement, the file being rewritten plus the entry page are the
@@ -384,7 +250,7 @@ async function writeFile(options: GenerateOptions, plan: StudioPlan, file: Plann
   ].join('\n');
 
   let streamed = '';
-  const result = await chat(config, [
+  const result = await provider.chat([
     { role: 'system', content: fileSystemPrompt() },
     { role: 'user', content: userPrompt },
   ], {
@@ -406,7 +272,7 @@ async function writeFile(options: GenerateOptions, plan: StudioPlan, file: Plann
       JSON.parse(content);
     } catch {
       emit({ type: 'status', message: `Fixing invalid JSON in ${file.path}…` });
-      const retry = await chat(config, [
+      const retry = await provider.chat([
         { role: 'system', content: fileSystemPrompt() },
         { role: 'user', content: `${userPrompt}\n\nThe previous attempt produced invalid JSON:\n${content.slice(0, 4000)}\n\nReturn corrected, valid JSON only.` },
       ], { maxTokens: FILE_MAX_TOKENS, stream: false, signal });
@@ -419,7 +285,7 @@ async function writeFile(options: GenerateOptions, plan: StudioPlan, file: Plann
   const syntax = scriptSyntaxError(file.path, content);
   if (syntax) {
     emit({ type: 'status', message: `Fixing a script error in ${file.path}…` });
-    const retry = await chat(config, [
+    const retry = await provider.chat([
       { role: 'system', content: fileSystemPrompt() },
       { role: 'user', content: `${userPrompt}\n\nThe previous attempt did not parse (${syntax}).\n\nReturn the complete corrected file only.` },
     ], { maxTokens: FILE_MAX_TOKENS, stream: false, signal });
