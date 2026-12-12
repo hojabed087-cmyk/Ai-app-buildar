@@ -140,7 +140,7 @@ function UpdatesContent() {
   // The server setting wins over the switch, so the switch cannot change anything.
   const checksOff = result?.status === 'disabled'
   const version = shellVersion ?? result?.version ?? serverVersion
-  const subtitle = version ? `FreeLLMAPI v${version}` : result?.localSha ? `FreeLLMAPI ${result.localSha}` : 'FreeLLMAPI'
+  const subtitle = version ? `AI Builder v${version}` : result?.localSha ? `AI Builder ${result.localSha}` : 'AI Builder'
   const releaseNotes = (
     <a href={RELEASES_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
       {t('updates.releaseNotes')}

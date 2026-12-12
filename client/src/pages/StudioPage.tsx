@@ -373,7 +373,7 @@ export default function StudioPage() {
       )}>
         <div className="flex items-center gap-2 border-b px-3 py-2.5">
           <Sparkles className="size-4" />
-          <span className="text-sm font-medium">Studio</span>
+          <span className="text-sm font-medium">AI Builder</span>
           <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={startNew} title="New build">
             <Plus className="size-4" />
           </Button>
@@ -419,7 +419,7 @@ export default function StudioPage() {
             className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Settings className="size-3.5" />
-            Studio settings
+            AI Builder settings
             <span className="ml-auto max-w-[90px] truncate font-mono text-[10px]">{settings?.llm.model ?? ''}</span>
           </button>
         </div>
@@ -442,7 +442,7 @@ export default function StudioPage() {
               )}
             </div>
             <p className="truncate text-[11px] text-muted-foreground">
-              {project ? (project.summary || project.prompt) : 'Describe it, then let the Studio write the code.'}
+              {project ? (project.summary || project.prompt) : 'Describe it, then let AI Builder write the code.'}
             </p>
           </div>
 
@@ -473,7 +473,7 @@ export default function StudioPage() {
                 </div>
                 <h1 className="text-3xl font-semibold tracking-tight">What should we build?</h1>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                  Describe an app or website. The Studio plans it, writes every file, previews it live, then ships it to GitHub or a ZIP.
+                  Describe an app or website. AI Builder plans it, writes every file, previews it live, then ships it to GitHub or a ZIP.
                 </p>
               </div>
 
@@ -539,7 +539,7 @@ export default function StudioPage() {
                 {timeline.length === 0 && (
                   <div className="rounded-xl border border-dashed p-4 text-xs text-muted-foreground">
                     <p className="font-medium text-foreground">This project is ready.</p>
-                    <p className="mt-1">Ask for a change below — the Studio rewrites only the files it needs to.</p>
+                    <p className="mt-1">Ask for a change below — AI Builder rewrites only the files it needs to.</p>
                     <p className="mt-2 font-mono text-[10.5px]">{project.prompt}</p>
                   </div>
                 )}
