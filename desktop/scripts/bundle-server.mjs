@@ -1,6 +1,6 @@
 // Bundles desktop/src/server-host.ts (and through it the whole server) into
 // build/server.mjs. esbuild resolves the server's `.js`-suffixed TS imports
-// and flattens the @freellmapi/shared workspace symlink. Native better-sqlite3
+// and flattens the @ai-builder/shared workspace symlink. Native better-sqlite3
 // and sharp stay external and are packaged from desktop/node_modules.
 import { build } from 'esbuild';
 import path from 'node:path';

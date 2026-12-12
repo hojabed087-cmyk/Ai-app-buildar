@@ -126,6 +126,9 @@ async function chat(
   options: { maxTokens: number; stream: boolean; onDelta?: (delta: string) => void; signal: AbortSignal },
   streamFallback = true,
 ): Promise<ChatResult> {
+  if (!config.apiKey.trim()) {
+    throw new Error('Configure an AI Builder provider API key in Studio settings before generating.');
+  }
   const base = config.baseUrl.replace(/\/+$/, '');
   const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
   const body: Record<string, unknown> = {

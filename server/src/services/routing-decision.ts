@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import type { ChatMessage, ChatContent } from '@freellmapi/shared/types.js';
+import type { ChatMessage, ChatContent } from '@ai-builder/shared/types.js';
 import { getSetting, setSetting } from '../db/index.js';
 import { setRequestRoutingStrategy } from '../lib/client-context.js';
 import { isClairic, DecisionError, listDecisionModels, runDecision } from './decision.js';

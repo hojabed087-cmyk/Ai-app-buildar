@@ -3,7 +3,7 @@
 // existing key/value `settings` table; secrets go through the same AES-GCM
 // helper as provider keys, so a database backup never contains them in clear.
 
-import { getSetting, setSetting, getUnifiedApiKey } from '../../db/index.js';
+import { getSetting, setSetting } from '../../db/index.js';
 import { encrypt, decrypt } from '../../lib/crypto.js';
 import { getGitHubUser } from './github.js';
 import type { StudioLlmConfig } from './generator.js';
@@ -48,32 +48,26 @@ function decryptOrNull(value?: EncryptedValue): string | null {
   }
 }
 
-function localRouterUrl(): string {
-  const port = process.env.PORT || '3001';
-  return `http://127.0.0.1:${port}/v1`;
-}
-
 export interface LlmSettingsView {
   baseUrl: string;
   model: string;
   hasApiKey: boolean;
   apiKeyPreview: string | null;
-  source: 'custom' | 'env' | 'local-router';
+  source: 'custom' | 'env' | 'default';
 }
 
-/** Resolve the effective LLM config: saved settings win, then env, then the
- *  install's own /v1 router (so the Studio can run entirely on the free tiers
- *  configured in the Keys page). */
+/** Resolve AI Builder's direct provider config. The Studio no longer falls
+ *  back to an inherited router or a shared gateway key. */
 export function resolveLlmConfig(): StudioLlmConfig & { source: LlmSettingsView['source'] } {
   const stored = readJson<StoredLlm>(LLM_SETTING);
   const storedKey = decryptOrNull(stored.apiKey);
-  const envKey = process.env.STUDIO_LLM_API_KEY;
-  const envBase = process.env.STUDIO_LLM_BASE_URL;
+  const envKey = process.env.AI_BUILDER_LLM_API_KEY || process.env.STUDIO_LLM_API_KEY;
+  const envBase = process.env.AI_BUILDER_LLM_BASE_URL || process.env.STUDIO_LLM_BASE_URL;
 
-  const baseUrl = stored.baseUrl || envBase || localRouterUrl();
-  const apiKey = storedKey || envKey || getUnifiedApiKey();
-  const model = stored.model || process.env.STUDIO_LLM_MODEL || 'gpt-6-luna';
-  const source: LlmSettingsView['source'] = stored.baseUrl || storedKey ? 'custom' : envBase || envKey ? 'env' : 'local-router';
+  const baseUrl = stored.baseUrl || envBase || 'https://api.openai.com/v1';
+  const apiKey = storedKey || envKey || '';
+  const model = stored.model || process.env.AI_BUILDER_LLM_MODEL || process.env.STUDIO_LLM_MODEL || 'gpt-4.1-mini';
+  const source: LlmSettingsView['source'] = stored.baseUrl || storedKey ? 'custom' : envBase || envKey ? 'env' : 'default';
 
   return { baseUrl, apiKey, model, source };
 }

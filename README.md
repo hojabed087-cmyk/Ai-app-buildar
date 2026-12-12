@@ -65,7 +65,7 @@ The router handles provider routing and fallback. Provider credentials remain en
 
 ### Default Studio model
 
-The server currently falls back to `gpt-6-luna` when no Studio model has been saved. Set a different model in AI Builder settings or with `STUDIO_LLM_MODEL`.
+AI Builder Studio now connects directly to the provider endpoint saved in Studio settings. It does not fall back to a FreeLLMAPI router or a shared gateway key. The default endpoint is OpenAI-compatible at `https://api.openai.com/v1`; set a different provider in AI Builder settings or with the `AI_BUILDER_LLM_*` variables.
 
 The Studio model configuration is implemented in [`server/src/services/studio/settings.ts`](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/server/src/services/studio/settings.ts). The generator is in [`server/src/services/studio/generator.ts`](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/server/src/services/studio/generator.ts).
 
@@ -142,14 +142,14 @@ The Studio can use the local router by default. These variables are optional ove
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `STUDIO_LLM_MODEL` | Model ID used by AI Builder | `gpt-6-luna` |
-| `STUDIO_LLM_BASE_URL` | Custom chat-completions base URL | This installation's `/v1` endpoint |
-| `STUDIO_LLM_API_KEY` | API key for the custom endpoint | The local unified key |
+| `AI_BUILDER_LLM_MODEL` | Model ID used by AI Builder | `gpt-4.1-mini` |
+| `AI_BUILDER_LLM_BASE_URL` | Direct OpenAI-compatible chat-completions base URL | `https://api.openai.com/v1` |
+| `AI_BUILDER_LLM_API_KEY` | Direct provider API key | Required unless saved in Studio settings |
 | `ENCRYPTION_KEY` | Persistent key encryption key | Required for production |
 | `PORT` | HTTP port | `3001` |
 | `HOST_BIND` | Network bind address | Localhost-oriented default |
 
-For the normal FreeLLMAPI-backed setup, configure provider keys on the **Keys** page instead of putting provider credentials in the Studio frontend.
+Provider credentials are encrypted by the server and are never placed in the Studio frontend.
 
 ## Main API routes
 

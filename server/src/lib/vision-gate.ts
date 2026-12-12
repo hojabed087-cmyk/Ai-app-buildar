@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@freellmapi/shared/types.js';
+import type { ChatMessage } from '@ai-builder/shared/types.js';
 import { contentHasImage } from './content.js';
 import { visionModelAvailability } from '../services/router.js';
 

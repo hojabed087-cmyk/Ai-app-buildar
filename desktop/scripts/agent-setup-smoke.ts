@@ -57,7 +57,7 @@ async function smoke() {
   fs.mkdirSync(path.dirname(opencodeDb), { recursive: true });
   const seeded = new DatabaseSync(opencodeDb);
   seeded.exec('CREATE TABLE credential (id TEXT PRIMARY KEY, integration_id TEXT NOT NULL, label TEXT, value TEXT NOT NULL, connector_id TEXT, method_id TEXT, active INTEGER, time_created INTEGER, time_updated INTEGER)');
-  seeded.prepare("INSERT INTO credential (id, integration_id, label, value, active, time_created, time_updated) VALUES ('c1', 'freellmapi', 'API key', ?, 1, 1, 1)")
+  seeded.prepare("INSERT INTO credential (id, integration_id, label, value, active, time_created, time_updated) VALUES ('c1', 'ai-builder', 'API key', ?, 1, 1, 1)")
     .run(JSON.stringify({ type: 'key', key: 'fla_stale_licence_key' }));
   seeded.close();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
@@ -110,10 +110,10 @@ async function smoke() {
     }
     if (tool.id === 'opencode') {
       const stored = new DatabaseSync(opencodeDb);
-      const row = stored.prepare("SELECT value FROM credential WHERE integration_id = 'freellmapi'").all()[0] as { value: string };
+      const row = stored.prepare("SELECT value FROM credential WHERE integration_id = 'ai-builder'").all()[0] as { value: string };
       stored.close();
       assert.deepEqual(JSON.parse(row.value), { type: 'key', key }, 'OpenCode stored credential not updated');
-      assert.ok(JSON.parse(fs.readFileSync(path.join(process.env.XDG_CONFIG_HOME!, 'opencode', 'opencode.json'), 'utf8')).provider.freellmapi.options.apiKey === key);
+      assert.ok(JSON.parse(fs.readFileSync(path.join(process.env.XDG_CONFIG_HOME!, 'opencode', 'opencode.json'), 'utf8')).provider.ai-builder.options.apiKey === key);
     }
     console.log('[agent setup] passed ' + tool.name);
   }

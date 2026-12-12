@@ -1,4 +1,4 @@
-import type { ModelListRow } from '@freellmapi/shared/types.js';
+import type { ModelListRow } from '@ai-builder/shared/types.js';
 import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isUnifyEnabled, getModelGroups } from './model-groups.js';
 import { CONTEXT_WINDOW_SAFETY_FACTOR, hasUsableKeyForModel, resolveRoutingChain, routableKeyIdsForModel } from './router.js';

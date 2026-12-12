@@ -52,7 +52,7 @@ export interface LlmSettings {
   model: string
   hasApiKey: boolean
   apiKeyPreview: string | null
-  source: 'custom' | 'env' | 'local-router'
+  source: 'custom' | 'env' | 'default'
 }
 
 export interface GitHubSettings {

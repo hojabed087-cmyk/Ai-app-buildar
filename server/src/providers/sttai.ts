@@ -1,4 +1,4 @@
-import type { ChatCompletionChunk, ChatCompletionResponse } from '@freellmapi/shared/types.js';
+import type { ChatCompletionChunk, ChatCompletionResponse } from '@ai-builder/shared/types.js';
 import { BaseProvider, type KeyValidationResult } from './base.js';
 
 export class SttAiProvider extends BaseProvider {

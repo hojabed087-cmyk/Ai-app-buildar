@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@freellmapi/shared/types.js';
+import type { ChatMessage } from '@ai-builder/shared/types.js';
 import { getSetting, setSetting } from '../db/index.js';
 import { contentToString } from './content.js';
 

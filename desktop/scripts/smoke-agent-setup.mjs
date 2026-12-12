@@ -12,7 +12,7 @@ import { build } from 'esbuild';
 import electron from 'electron';
 
 const desktop = fileURLToPath(new URL('../', import.meta.url));
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-agent-test-'));
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-builder-agent-test-'));
 const bin = path.join(home, 'agent bin');
 const dot = path.join(home, 'appdata');
 const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: dot, LOCALAPPDATA: dot,

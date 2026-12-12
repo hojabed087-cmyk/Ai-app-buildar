@@ -1,5 +1,5 @@
 {
-  "name": "@freellmapi/shared",
+  "name": "@ai-builder/shared",
   "version": "0.1.0",
   "private": true,
   "main": "./types.ts",

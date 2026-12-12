@@ -42,9 +42,9 @@ const openCommand = async (file: string) => { await run('/usr/bin/open', ['-b', 
 // Hand the key to just this command over a one-use socket in a 0700 directory.
 // Neither the command file nor the process arguments contain the credential.
 export async function launchMacTerminal(executable: string, key: string, open = openCommand): Promise<void> {
-  const dir = fs.mkdtempSync('/tmp/freellmapi-');
+  const dir = fs.mkdtempSync('/tmp/ai-builder-');
   const socketPath = path.join(dir, 'session');
-  const command = path.join(dir, 'FreeLLMAPI.command');
+  const command = path.join(dir, 'AI Builder.command');
   const server = net.createServer(socket => {
     socket.on('error', () => {});
     socket.end(key);
