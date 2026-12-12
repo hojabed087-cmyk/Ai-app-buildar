@@ -24,7 +24,18 @@ These links point to this repository only. The web app becomes available after y
 | GitHub tags | [Tags](https://github.com/hojabed087-cmyk/Ai-app-buildar/tags) | No version tags have been published yet |
 | Docker setup | [docker-compose.yml](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/docker-compose.yml) | Self-hosted deployment |
 
-The repository currently has no published APK, IPA, EXE, DMG, Docker image, or public hosted app URL. Use the source and Docker instructions below until a release is published.
+The repository currently has no published release assets or public hosted app URL. Run the [Build AI Builder applications workflow](https://github.com/hojabed087-cmyk/Ai-app-buildar/actions/workflows/desktop-release.yml) manually to create the six artifacts below. A tagged run or a manual run with `publish_release` enabled attaches them to a draft GitHub Release.
+
+| Platform | Artifact | Build target |
+| --- | --- | --- |
+| Android | `ai-builder-android` | Debug APK WebView wrapper |
+| Windows | `ai-builder-windows-x64` | x64 installer and ZIP |
+| Windows | `ai-builder-windows-arm64` | ARM64 installer and ZIP |
+| Linux | `ai-builder-linux-x64` | x64 AppImage and Debian package |
+| Linux | `ai-builder-linux-arm64` | ARM64 AppImage and Debian package |
+| macOS | `ai-builder-macos-universal` | Universal DMG and ZIP |
+
+The Android project is a WebView wrapper. When starting the workflow manually, set `android_url` to the HTTPS URL where this AI Builder server is deployed. The default `https://example.com` value is only a build placeholder.
 
 ## What AI Builder does
 
