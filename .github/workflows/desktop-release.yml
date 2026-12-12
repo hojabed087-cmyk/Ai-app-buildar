@@ -71,7 +71,8 @@ jobs:
           npm --prefix desktop run stage:client
       - name: Build ${{ matrix.name }}
         shell: bash
-        run: npm --prefix desktop exec electron-builder -- ${{ matrix.args }} --publish never
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        working-directory: desktop
       - name: Upload ${{ matrix.name }}
         uses: actions/upload-artifact@v4
         with:
