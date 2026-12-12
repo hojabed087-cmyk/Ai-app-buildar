@@ -4,7 +4,7 @@
 
 **Prompt-to-app Studio for building websites and apps with the models configured in your provider pool.**
 
-Describe a product, generate its files, edit the code, preview it, push it to GitHub, or download a ZIP. AI Builder uses the FreeLLMAPI-compatible router in the background for model selection, provider keys, fallback, and request routing.
+Describe a product, generate its files, edit the code, preview it, push it to GitHub, or download a ZIP. AI Builder sends Studio generation requests through its own provider boundary to the OpenAI-compatible endpoint configured by the owner.
 
 [Repository](https://github.com/hojabed087-cmyk/Ai-app-buildar) · [AI Builder source](https://github.com/hojabed087-cmyk/Ai-app-buildar/tree/main/client/src/pages) · [Studio backend](https://github.com/hojabed087-cmyk/Ai-app-buildar/tree/main/server/src/services/studio) · [Issues](https://github.com/hojabed087-cmyk/Ai-app-buildar/issues) · [Actions](https://github.com/hojabed087-cmyk/Ai-app-buildar/actions) · [License](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/LICENSE)
 
@@ -39,7 +39,7 @@ The Android project is a WebView wrapper. When starting the workflow manually, s
 
 ## What AI Builder does
 
-AI Builder is the user-facing product layer. The router remains a background service and is not required to appear in the Studio workflow.
+AI Builder is the user-facing product layer. Studio generation is independent of the inherited router and is not required to expose any router workflow.
 
 - Generate a website or app from a plain-language prompt.
 - Create a project plan and write each source file separately.
@@ -49,23 +49,20 @@ AI Builder is the user-facing product layer. The router remains a background ser
 - Download every project file as a ZIP archive.
 - Create a GitHub repository or push an update to an existing repository.
 - Keep project files, build plans, and messages in the local database.
-- Use free or paid provider keys through the existing Keys page.
+- Use a configured provider key through AI Builder Studio settings or environment variables.
 - Select the model that AI Builder uses for code generation.
 
 ## How the model system works
 
-AI Builder does not require a separate model platform. It sends Studio requests through the local router at `/v1`.
+AI Builder Studio uses one direct, OpenAI-compatible provider configuration. The endpoint, model ID, and API key are stored in AI Builder settings or supplied through environment variables; the API key is encrypted when saved in the local database.
 
-1. Open **Keys** and add the free or paid provider keys you want to use.
-2. Open **Models** and confirm that the model is available.
-3. Open **AI Builder** and set the model ID in **AI Builder settings**.
-4. Generate or refine a project.
-
-The router handles provider routing and fallback. Provider credentials remain encrypted in the local database. The Studio settings dialog only contains the code-generation model and GitHub publishing settings.
+1. Open **AI Builder settings** and configure the provider endpoint, model, and API key.
+2. Open **AI Builder** and describe the website or app you want.
+3. Generate or refine the project.
 
 ### Default Studio model
 
-AI Builder Studio now connects directly to the provider endpoint saved in Studio settings. It does not fall back to a FreeLLMAPI router or a shared gateway key. The default endpoint is OpenAI-compatible at `https://api.openai.com/v1`; set a different provider in AI Builder settings or with the `AI_BUILDER_LLM_*` variables.
+AI Builder Studio now connects directly to the provider endpoint saved in Studio settings. It does not fall back to the inherited router or a shared gateway key. The default endpoint is OpenAI-compatible at `https://api.openai.com/v1`; set a different provider in AI Builder settings or with the `AI_BUILDER_LLM_*` variables.
 
 The Studio model configuration is implemented in [`server/src/services/studio/settings.ts`](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/server/src/services/studio/settings.ts). The generator is in [`server/src/services/studio/generator.ts`](https://github.com/hojabed087-cmyk/Ai-app-buildar/blob/main/server/src/services/studio/generator.ts).
 
@@ -138,7 +135,7 @@ The push implementation is [`server/src/services/studio/github.ts`](https://gith
 
 ## Environment variables
 
-The Studio can use the local router by default. These variables are optional overrides for installations that need a separate OpenAI-compatible endpoint.
+These variables configure AI Builder's direct OpenAI-compatible provider. A saved Studio setting takes precedence over the environment value.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -166,7 +163,7 @@ The dashboard routes require an authenticated session.
 | `PUT/DELETE /api/studio/settings/github` | Connect or remove GitHub credentials |
 | `GET /api/studio/preview/:projectId/:previewKey/*` | Serve a keyed project preview |
 
-The router's OpenAI-compatible inference endpoint remains available at `/v1` for clients that need it.
+The inherited compatibility routes remain isolated from the AI Builder Studio flow while the remaining backend migration is completed.
 
 ## Current repository version
 
@@ -174,8 +171,8 @@ The router's OpenAI-compatible inference endpoint remains available at `/v1` for
 | --- | --- |
 | Server package | `0.2.1` |
 | Client package | `0.0.0` source build |
-| Default Studio model | `gpt-6-luna` |
-| Latest AI Builder commit | [`8d8d733`](https://github.com/hojabed087-cmyk/Ai-app-buildar/commit/8d8d733) |
+| Default Studio model | `gpt-4.1-mini` |
+| Latest AI Builder commit | [`9c4f757`](https://github.com/hojabed087-cmyk/Ai-app-buildar/commit/9c4f757) |
 | Default branch | [`main`](https://github.com/hojabed087-cmyk/Ai-app-buildar/tree/main) |
 
 No release version is claimed for a downloadable app until a GitHub Release and its assets are published in this repository.
