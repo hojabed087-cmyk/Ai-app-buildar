@@ -32,27 +32,35 @@ jobs:
             os: windows-2022
             args: --win --x64
             artifact: ai-builder-windows-x64
-            files: desktop/dist-electron/*.exe desktop/dist-electron/*.zip
+            files: |
+              desktop/dist-electron/*.exe
+              desktop/dist-electron/*.zip
           - name: Windows ARM64
             os: windows-2022
             args: --win --arm64
             artifact: ai-builder-windows-arm64
-            files: desktop/dist-electron/*.exe desktop/dist-electron/*.zip
+            files: |
+              desktop/dist-electron/*.exe
+              desktop/dist-electron/*.zip
           - name: Linux x64
             os: ubuntu-24.04
-            args: --linux --x64
+            args: --linux --x64 -c.linux.target=AppImage
             artifact: ai-builder-linux-x64
-            files: desktop/dist-electron/*.AppImage desktop/dist-electron/*.deb
+            files: |
+              desktop/dist-electron/*.AppImage
           - name: Linux ARM64
             os: ubuntu-24.04
-            args: --linux --arm64
+            args: --linux --arm64 -c.linux.target=AppImage
             artifact: ai-builder-linux-arm64
-            files: desktop/dist-electron/*.AppImage desktop/dist-electron/*.deb
+            files: |
+              desktop/dist-electron/*.AppImage
           - name: macOS universal
             os: macos-latest
             args: --mac --universal
             artifact: ai-builder-macos-universal
-            files: desktop/dist-electron/*.dmg desktop/dist-electron/*.zip
+            files: |
+              desktop/dist-electron/*.dmg
+              desktop/dist-electron/*.zip
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
